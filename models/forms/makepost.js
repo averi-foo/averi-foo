@@ -26,7 +26,7 @@ const { createHash, randomBytes } = require('crypto')
 	, buildQueue = require(__dirname+'/../../lib/build/queue.js')
 	, dynamicResponse = require(__dirname+'/../../lib/misc/dynamic.js')
 	, { buildThread } = require(__dirname+'/../../lib/build/tasks.js')
-	, FIELDS_TO_REPLACE = ['email', 'subject', 'message'];
+	, FIELDS_TO_REPLACE = ['email', 'subject', 'message', 'name'];
 
 module.exports = async (req, res) => {
 
