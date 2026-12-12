@@ -6,7 +6,9 @@ const deleteAccount = require(__dirname+'/../../models/forms/deleteaccount.js')
 	, paramConverter = require(__dirname+'/../../lib/middleware/input/paramconverter.js')
 	, config = require(__dirname+'/../../lib/misc/config.js')
 	, doTwoFactor = require(__dirname+'/../../lib/misc/dotwofactor.js')
-	, { checkSchema, numberBody, existsBody, lengthBody } = require(__dirname+'/../../lib/input/schema.js');
+	, { checkSchema, numberBody, existsBody, lengthBody } = require(__dirname+'/../../lib/input/schema.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
+;
 
 module.exports = {
 
@@ -21,9 +23,12 @@ module.exports = {
 		const { __ } = res.locals;
 
 		const { staffBoards, ownedBoards } = res.locals.user;
+		
+		const checkFieldsForNull = ['twofactor'];
 
 		const errors = await checkSchema([
 			{ result: existsBody(req.body.twofactor) ? lengthBody(req.body.twofactor, 0, 6) : false, expected: false, error: __('Invalid 2FA code') },
+			{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 			{ result: async () => {
 				if (res.locals.user.twofactor && forceActionTwofactor) {
 					//2fA (TOTP) validation

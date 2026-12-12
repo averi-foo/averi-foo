@@ -7,7 +7,9 @@ const editAccount = require(__dirname+'/../../models/forms/editaccount.js')
 	, roleManager = require(__dirname+'/../../lib/permission/rolemanager.js')
 	, { Permissions } = require(__dirname+'/../../lib/permission/permissions.js')
 	, Permission = require(__dirname+'/../../lib/permission/permission.js')
-	, { alphaNumericRegex, checkSchema, lengthBody, inArrayBody, existsBody } = require(__dirname+'/../../lib/input/schema.js');
+	, { alphaNumericRegex, checkSchema, lengthBody, inArrayBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
+;
 
 module.exports = {
 
@@ -18,10 +20,13 @@ module.exports = {
 	controller: async (req, res, next) => {
 
 		const { __ } = res.locals;
+		
+		const checkFieldsForNull = ['username'];
 
 		const errors = await checkSchema([
 			{ result: existsBody(req.body.username), expected: true, error: __('Missing username') },
 			{ result: lengthBody(req.body.username, 1, 50), expected: false, error: __('Username must be 50 characters or less') },
+			{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 			{ result: alphaNumericRegex.test(req.body.username), expected: true, error: __('Username must contain a-z 0-9 only') },
 			{ result: async () => {
 				res.locals.editingAccount = await Accounts.findOne(req.body.username);
