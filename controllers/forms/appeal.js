@@ -4,7 +4,9 @@ const appealBans = require(__dirname+'/../../models/forms/appeal.js')
 	, config = require(__dirname+'/../../lib/misc/config.js')
 	, dynamicResponse = require(__dirname+'/../../lib/misc/dynamic.js')
 	, paramConverter = require(__dirname+'/../../lib/middleware/input/paramconverter.js')
-	, { checkSchema, numberBody, existsBody } = require(__dirname+'/../../lib/input/schema.js');
+	, { checkSchema, numberBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
+;
 
 module.exports = {
 
@@ -20,10 +22,12 @@ module.exports = {
 		const { __ } = res.locals;
 
 		const { globalLimits } = config.get;
+		const checkFieldsForNull = ['message'];
 
 		const errors = await checkSchema([
 			{ result: existsBody(req.body.message), expected: true, error: __('Appeals must include a message') },
 			{ result: existsBody(req.body.checkedbans), expected: true, error: __('Must select at least one ban to appeal') },
+			{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 			{ result: numberBody(res.locals.messageLength, 0, globalLimits.fieldLength.message), expected: true, error: __('Appeal message must be %s characters or less', globalLimits.fieldLength.message) },
 		]); //should appeals really be based off message field length global limit? minor.
 

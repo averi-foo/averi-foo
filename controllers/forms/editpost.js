@@ -8,7 +8,9 @@ const editPost = require(__dirname+'/../../models/forms/editpost.js')
 	, config = require(__dirname+'/../../lib/misc/config.js')
 	, { Ratelimits, Posts, Files } = require(__dirname+'/../../db/')
 	, paramConverter = require(__dirname+'/../../lib/middleware/input/paramconverter.js')
-	, { checkSchema, lengthBody, numberBody, existsBody } = require(__dirname+'/../../lib/input/schema.js');
+	, { checkSchema, lengthBody, numberBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
+;
 
 module.exports = {
 
@@ -23,10 +25,12 @@ module.exports = {
 		const { __ } = res.locals;
 
 		const { rateLimitCost, globalLimits } = config.get;
+		const checkFieldsForNull = ['board', 'message', 'name', 'subject', 'email', 'log_message'];
 
 		const errors = await checkSchema([
 			{ result: existsBody(req.body.board), expected: true, error: __('Missing board') },
 			{ result: numberBody(req.body.postId, 1), expected: true, error: __('Missing postId') },
+			{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 			{ result: lengthBody(req.body.message, 0, globalLimits.fieldLength.message), expected: false, error: __('Message must be %s characters or less', globalLimits.fieldLength.message) },
 			{ result: lengthBody(req.body.name, 0, globalLimits.fieldLength.name), expected: false, error: __('Name must be %s characters or less', globalLimits.fieldLength.name) },
 			{ result: lengthBody(req.body.subject, 0, globalLimits.fieldLength.subject), expected: false, error: __('Subject must be %s characters or less', globalLimits.fieldLength.subject) },

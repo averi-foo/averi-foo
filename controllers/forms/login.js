@@ -5,10 +5,12 @@ const loginAccount = require(__dirname+'/../../models/forms/login.js')
 	, paramConverter = require(__dirname+'/../../lib/middleware/input/paramconverter.js')
 	, { checkSchema, lengthBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
 	, config = require(__dirname+'/../../lib/misc/config.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
 	, { timingSafeEqual } = require('crypto')
 	, cache = require(__dirname+'/../../lib/redis/redis.js')
 	, { recover: web3EthAccountsRecover } = require('web3-eth-accounts')
-	, { isAddress: web3UtilsIsAddress } = require('web3-utils');
+	, { isAddress: web3UtilsIsAddress } = require('web3-utils')
+;
 
 module.exports = {
 
@@ -21,6 +23,8 @@ module.exports = {
 		const { __ } = res.locals;
 		const { enableWeb3 } = config.get;
 		res.locals.isWeb3 = req.body.address && req.body.address.length > 0;
+		
+		const checkFieldsForNull = ['twofactor', 'username', 'password', 'twofactor', 'nonce', 'signature', 'address'];
 
 		let errors = [];
 
@@ -28,6 +32,7 @@ module.exports = {
 			errors = await checkSchema([
 				{ result: enableWeb3 === true, expected: true, error: __('Web3 logins disabled') },
 				{ result: web3UtilsIsAddress(req.body.address), expected: true, error: __('Invalid address') },
+				{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 				{ result: existsBody(req.body.nonce), expected: true, error: __('Missing nonce') },
 				{ result: existsBody(req.body.signature), expected: true, error: __('Missing signature') },
 			]);
@@ -36,6 +41,7 @@ module.exports = {
 				{ result: existsBody(req.body.username), expected: true, error: __('Missing username') },
 				{ result: existsBody(req.body.password), expected: true, error: __('Missing password') },
 				{ result: web3UtilsIsAddress(req.body.username), expected: false, error: __('Username must not be an ethereum address') },
+				{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 				{ result: lengthBody(req.body.username, 0, 50), expected: false, error: __('Username must be 1-50 characters') },
 				{ result: lengthBody(req.body.password, 0, 100), expected: false, error: __('Password must be 1-100 characters') },
 				{ result: lengthBody(req.body.twofactor, 0, 6), expected: false, error: __('Invalid 2FA code') },
