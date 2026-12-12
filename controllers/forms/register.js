@@ -7,9 +7,11 @@ const { Permissions } = require(__dirname+'/../../lib/permission/permissions.js'
 	, config = require(__dirname+'/../../lib/misc/config.js')
 	, { timingSafeEqual } = require('crypto')
 	, { alphaNumericRegex, checkSchema, lengthBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
 	, cache = require(__dirname+'/../../lib/redis/redis.js')
 	, { recover: web3EthAccountsRecover } = require('web3-eth-accounts')
-	, { isAddress: web3UtilsIsAddress } = require('web3-utils');
+	, { isAddress: web3UtilsIsAddress } = require('web3-utils')
+;
 
 module.exports = {
 
@@ -22,13 +24,16 @@ module.exports = {
 		const { __ } = res.locals;
 		const { enableWeb3 } = config.get;
 		res.locals.isWeb3 = req.body.address && req.body.address.length > 0;
-
+	
+		const checkFieldsForNull = ['username', 'password', 'passwordconfirm', 'nonce', 'signature', 'address'];
+		
 		let errors = [];
 
 		if (res.locals.isWeb3) {
 			errors = await checkSchema([
 				{ result: res.locals.permissions.get(Permissions.CREATE_ACCOUNT), blocking: true, expected: true, error: __('No permission') },
 				{ result: enableWeb3 === true, expected: true, error: __('Web3 logins disabled') },
+				{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 				{ result: web3UtilsIsAddress(req.body.address), expected: true, error: __('Invalid address') },
 				{ result: existsBody(req.body.nonce), expected: true, error: __('Missing nonce') },
 				{ result: existsBody(req.body.signature), expected: true, error: __('Missing signature') },
@@ -39,6 +44,7 @@ module.exports = {
 				{ result: existsBody(req.body.username), expected: true, error: __('Missing username') },
 				{ result: lengthBody(req.body.username, 0, 50), expected: false, error: __('Username must be 50 characters or less') },
 				{ result: lengthBody(req.body.username), expected: false, error: __('Username must be 50 characters or less') },
+				{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 				{ result: alphaNumericRegex.test(req.body.username), expected: true, error: __('Username must contain a-z 0-9 only') },
 				{ result: web3UtilsIsAddress(req.body.username), expected: false, error: __('Username must not be an ethereum address') },
 				{ result: existsBody(req.body.password), expected: true, error: __('Missing password') },

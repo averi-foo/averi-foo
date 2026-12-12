@@ -9,7 +9,9 @@ const makePost = require(__dirname+'/../../models/forms/makepost.js')
 	, { Files } = require(__dirname+'/../../db/')
 	, paramConverter = require(__dirname+'/../../lib/middleware/input/paramconverter.js')
 	, { checkSchema, lengthBody, existsBody } = require(__dirname+'/../../lib/input/schema.js')
-	, { recover: web3EthAccountsRecover } = require('web3-eth-accounts');
+	, detectNullCharacters = require(__dirname+'/../../lib/input/detectnullcharacters.js')
+	, { recover: web3EthAccountsRecover } = require('web3-eth-accounts')
+;
 
 module.exports = {
 
@@ -25,12 +27,14 @@ module.exports = {
 		const { __ } = res.locals;
 
 		const { globalLimits, disableAnonymizerFilePosting, enableWeb3 } = config.get;
+		const checkFieldsForNull = ['message', 'name', 'subject', 'email', 'postpassword', 'password', 'signature'];
 
 		const hasNoMandatoryFile = globalLimits.postFiles.max !== 0 && res.locals.board.settings.maxFiles !== 0 && res.locals.numFiles === 0;
 		const disableBoardAnonymizerFilePosting = res.locals.board.settings.disableAnonymizerFilePosting && !res.locals.permissions.get(Permissions.MANAGE_BOARD_GENERAL);
 
 		const errors = await checkSchema([
 			{ result: (lengthBody(req.body.message, 1) && res.locals.numFiles === 0), expected: false, error: __('Posts must include a message or file') },
+			{ result: detectNullCharacters(req, checkFieldsForNull), expected: false, error: __('Null characters are prohibited.') },
 			{ result: (res.locals.anonymizer && (disableAnonymizerFilePosting || disableBoardAnonymizerFilePosting)
 				&& res.locals.numFiles > 0 && !res.locals.permissions.get(Permissions.BYPASS_ANONYMIZER_RESTRICTIONS)), expected: false, error: __(`Posting files through anonymizers has been disabled ${disableAnonymizerFilePosting ? 'globally' : 'on this board'}`) },
 			{ result: res.locals.numFiles > res.locals.board.settings.maxFiles, blocking: true, expected: false, error: __(`Too many files. Max files per post ${res.locals.board.settings.maxFiles < globalLimits.postFiles.max ? 'on this board ' : ''}is %s`, res.locals.board.settings.maxFiles) },
