@@ -27,7 +27,7 @@ module.exports = {
 		const { __ } = res.locals;
 
 		const { globalLimits, disableAnonymizerFilePosting, enableWeb3 } = config.get;
-		const checkFieldsForNull = ['message', 'name', 'subject', 'email', 'postpassword', 'password', 'signature'];
+		const checkFieldsForNull = ['message', 'name', 'subject', 'email', 'postpassword', 'password', 'signature', 'customflag'];
 
 		const hasNoMandatoryFile = globalLimits.postFiles.max !== 0 && res.locals.board.settings.maxFiles !== 0 && res.locals.numFiles === 0;
 		const disableBoardAnonymizerFilePosting = res.locals.board.settings.disableAnonymizerFilePosting && !res.locals.permissions.get(Permissions.MANAGE_BOARD_GENERAL);
