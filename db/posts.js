@@ -730,8 +730,8 @@ module.exports = {
 			'board': board._id
 		}).sort({
 			'sticky': -1,
-			'bumped': -1,
-			'cyclic': -1
+			'cyclic': -1,
+			'bumped': -1
 		}).skip(board.settings.threadLimit).toArray();
 
 		let early404Threads = [];
@@ -747,8 +747,8 @@ module.exports = {
 					//in bump date order
 					'$sort': {
 						'sticky': -1,
-						'bumped': -1,
-						'cyclic': -1
+						'cyclic': -1,
+						'bumped': -1
 					}
 				}, {
 					//skip the first (board.settings.threadLimit/early404Fraction)
