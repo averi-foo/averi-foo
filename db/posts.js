@@ -724,14 +724,14 @@ module.exports = {
 	},
 
 	pruneThreads: async (board) => {
-
 		//get threads that have been bumped off last page
 		const oldThreads = await db.find({
 			'thread': null,
 			'board': board._id
 		}).sort({
 			'sticky': -1,
-			'bumped': -1
+			'bumped': -1,
+			'cyclic': -1
 		}).skip(board.settings.threadLimit).toArray();
 
 		let early404Threads = [];
@@ -747,7 +747,8 @@ module.exports = {
 					//in bump date order
 					'$sort': {
 						'sticky': -1,
-						'bumped': -1
+						'bumped': -1,
+						'cyclic': -1
 					}
 				}, {
 					//skip the first (board.settings.threadLimit/early404Fraction)
@@ -756,6 +757,7 @@ module.exports = {
 					//then any that have less than early404Replies replies get matched again
 					'$match': {
 						'sticky':0,
+						'cyclic':0,
 						'replyposts': {
 							'$lt': config.get.early404Replies
 						}
